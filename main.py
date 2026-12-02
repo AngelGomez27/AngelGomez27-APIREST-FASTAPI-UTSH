@@ -70,7 +70,6 @@ class Crear_Medicamento(SQLModel):
     Concentracion: str = Field(max_length=50)
     Forma_Farmaceutica: str = Field(max_length=50)
     Lote: str | None = Field(default=None, max_length=30)
-    Fecha_Registro: datetime | None = Field(default=None)
     Fecha_caducidad: date
     Precio_unitario: Decimal = Field(max_digits=10, decimal_places=2)
     Via_administracion: str = Field(max_length=30)
