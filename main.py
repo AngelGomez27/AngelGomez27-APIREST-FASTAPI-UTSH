@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-
+from sqlalchemy import text
 from fastapi import FastAPI, HTTPException, Depends
 from sqlmodel import Field, Session, SQLModel, create_engine, select
 from dotenv import load_dotenv
@@ -29,7 +29,7 @@ class Medicamento(SQLModel, table=True):
     Concentracion: str = Field(max_length=50)
     Forma_Farmaceutica: str = Field(max_length=50)
     Lote: str | None = Field(default=None, max_length=30)
-    Fecha_Registro: datetime | None = Field(default=None)
+    Fecha_Registro: datetime | None = Field(default=None, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},)
     Fecha_caducidad: date
     Precio_unitario: Decimal = Field(max_digits=10, decimal_places=2)
     Via_administracion: str = Field(max_length=30)
@@ -80,7 +80,6 @@ class Actualizar_Medicamento_id(SQLModel):
     Concentracion: str | None = Field(default=None, max_length=50)
     Forma_Farmaceutica: str | None = Field(default=None, max_length=50)
     Lote: str | None = Field(default=None, max_length=30)
-    Fecha_Registro: datetime | None = Field(default=None)
     Fecha_caducidad: date | None = Field(default=None)
     Precio_unitario: Decimal | None = Field(default=None, max_digits=10, decimal_places=2)
     Via_administracion: str | None = Field(default=None, max_length=30)
@@ -109,12 +108,13 @@ def actualizar_medicamento(id: int, datos: Actualizar_Medicamento_id, session: S
     datos_actualizados = datos.model_dump(exclude_unset=True)
 
     for campo, valor in datos_actualizados.items():
+        if valor is None and campo != "Lote":
+            continue
         setattr(medicamento, campo, valor)
 
     session.commit()
     session.refresh(medicamento)
     return medicamento
-
 
 #DELETE
 #Eliminar Medicamento por Id
@@ -200,7 +200,7 @@ def actualizar_doctor(id: int, datos: Crear_Doctor, session: Session = Depends(g
     doctor = session.get(Doctor, id)
     if doctor is None:
         raise HTTPException(status_code=404, detail="Doctor no encontrado")
-    datos_actualizados = datos.model_dump()
+    datos_actualizados = datos.model_dump(exclude_unset=True)
     for campo, valor in datos_actualizados.items():
         setattr(doctor, campo, valor)
     session.add(doctor)
